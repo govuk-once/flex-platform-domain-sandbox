@@ -1,24 +1,25 @@
 {
   "name": "flex-platform-domain-sandbox",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "license": "MIT",
   "scripts": {
-    "build": "tsx src/build/bundle.ts",
+    "build": "flex build src/domain.ts",
     "release": "tsx src/ci/main.ts",
     "lint": "eslint src/",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
-    "@hono/aws-lambda": "1.0.1",
-    "hono": "4.13.18"
+    "@govuk-once/flex-domain-sdk": "0.1.0",
+    "@govuk-once/flex-gateway-client": "0.1.0",
+    "@govuk-once/flex-gateway-udp-client": "0.2.0-rc.558",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "24.19.2",
-    "esbuild": "0.28.2",
     "eslint": "10.14.0",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-prettier": "5.5.7",
