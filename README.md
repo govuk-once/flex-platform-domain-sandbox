@@ -12,9 +12,15 @@ Use Node 24 (`.nvmrc`) and the pnpm version pinned in `package.json`.
 The domain SDK, `@govuk-once/flex-domain-sdk`, the gateway client,
 `@govuk-once/flex-gateway-client`, and the UDP gateway's client,
 `@govuk-once/flex-gateway-udp-client`, come from GitHub Packages. A gateway's client stays a
-release candidate, such as `0.2.0-rc.558`, until the gateway is in production. `.npmrc` reads the token for it from
-`NODE_AUTH_TOKEN`: on your machine, a personal access token (classic) with `read:packages`; in CI,
-the workflow's `GITHUB_TOKEN`.
+release candidate, such as `0.2.0-rc.558`, until the gateway is in production. `.npmrc` names the
+registry for the scope. The token goes in your own `~/.npmrc`, since pnpm does not read one from
+the environment in the project's:
+
+```ini
+//npm.pkg.github.com/:_authToken=<a personal access token (classic) with read:packages>
+```
+
+CI writes the line with the workflow's `GITHUB_TOKEN`.
 
 ```bash
 pnpm install          # install dependencies

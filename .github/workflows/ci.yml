@@ -44,10 +44,14 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
 
+      # `.npmrc` names GitHub Packages for the platform's scope. pnpm reads a token from the
+      # environment only in the user's `~/.npmrc`, not the project's, so the token goes there.
+      - name: Authenticate to GitHub Packages
+        run: echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
         env:
-          # `.npmrc` reads it for GitHub Packages.
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Lint
@@ -99,10 +103,14 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
 
+      # `.npmrc` names GitHub Packages for the platform's scope. pnpm reads a token from the
+      # environment only in the user's `~/.npmrc`, not the project's, so the token goes there.
+      - name: Authenticate to GitHub Packages
+        run: echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
         env:
-          # `.npmrc` reads it for GitHub Packages.
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build the bundle
