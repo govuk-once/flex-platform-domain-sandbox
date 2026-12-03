@@ -6,6 +6,7 @@ import { defineDomain } from "@govuk-once/flex-domain-sdk";
 
 import { hello, helloByName } from "./routes/hello.ts";
 import { getTopics, updateTopics } from "./routes/topics.ts";
+import { createUser } from "./routes/user.ts";
 import {
   GreetingSchema,
   NameParamsSchema,
@@ -25,6 +26,12 @@ const domain = defineDomain({
       handler: helloByName,
       params: NameParamsSchema,
       responses: { 200: GreetingSchema },
+    },
+    "POST /v1/user": {
+      handler: createUser,
+      description:
+        "Create the caller's record in UDP, which UDP needs before it keeps their topics",
+      responses: { 204: null, 404: null },
     },
     "GET /v1/topics": {
       handler: getTopics,
