@@ -7,3 +7,7 @@ savePrefix: ""
 # A release must be a week old before it is installed.
 minimumReleaseAge: 10080
 minimumReleaseAgeStrict: true
+
+# The platform's own packages install as soon as they are published.
+minimumReleaseAgeExclude:
+  - "@govuk-once/flex-*"

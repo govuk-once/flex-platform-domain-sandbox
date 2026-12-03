@@ -13,13 +13,6 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  # The platform's pipeline API for the stage this repository releases to. It is also the
-  # audience the job's token is made out to, so a token for it is good nowhere else.
-  FLEX_CI_API: https://development.flex-shared.once.service.gov.uk/ci
-  # The domain the stage's config registers this repository for.
-  FLEX_DOMAIN: example
-
 jobs:
   checks:
     name: Checks
@@ -27,6 +20,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      # To install the platform's packages from GitHub Packages.
+      packages: read
     steps:
       - name: Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -42,8 +37,15 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
 
+      # `.npmrc` names GitHub Packages for the platform's scope. pnpm reads a token from the
+      # environment only in the user's `~/.npmrc`, not the project's, so the token goes there.
+      - name: Authenticate to GitHub Packages
+        run: echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Lint
         run: pnpm run lint
@@ -64,7 +66,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # The job waits for the release to be live, which takes seconds, or minutes the first time.
-    # The script stops waiting after 17 minutes and says how the release was, so this is never
+    # The action stops waiting after 17 minutes and says how the release was, so this is never
     # what ends it.
     timeout-minutes: 20
     # The platform takes an upload or a release only from a job in the GitHub environment named
@@ -73,10 +75,10 @@ jobs:
     environment: development
     permissions:
       contents: read
+      # To install the platform's packages from GitHub Packages.
+      packages: read
       # To ask GitHub for the token the pipeline API verifies. The job holds no AWS credentials.
       id-token: write
-    env:
-      FLEX_ENVIRONMENT: development
     steps:
       - name: Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -92,11 +94,24 @@ jobs:
           node-version-file: ".nvmrc"
           cache: "pnpm"
 
+      # `.npmrc` names GitHub Packages for the platform's scope. pnpm reads a token from the
+      # environment only in the user's `~/.npmrc`, not the project's, so the token goes there.
+      - name: Authenticate to GitHub Packages
+        run: echo '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' >> ~/.npmrc
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build the bundle
         run: pnpm run build
 
+      # The platform's release action, pinned to a commit. `api` is the pipeline API of the stage
+      # this repository releases to, and the audience the job's token is made out to. `domain` is
+      # the domain the stage's config registers this repository for.
       - name: Upload the bundle, release it and wait for it to be live
-        run: pnpm run release
+        uses: govuk-once/flex-platform/domains/release-action@dcc1421d4d033c679f10f0a9cf20b378bf6f0d31
+        with:
+          domain: example
+          api: https://development.flex-shared.once.service.gov.uk/ci
