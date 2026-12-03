@@ -32,7 +32,7 @@ pnpm build            # flex build: bundle the function and write dist/bundle.zi
 
 | Path | What it holds |
 |---|---|
-| `src/domain.ts` | The domain's routes, declared with the SDK: `GET /v1/hello` and `GET /v1/hello/<name>`, each answering with the version live, and `GET /v1/topics` and `PUT /v1/topics`, which read and replace the caller's topics in UDP. `flex build` builds the function from it. |
+| `src/domain.ts` | The domain's routes, declared with the SDK: `GET /v1/hello` and `GET /v1/hello/<name>`, each answering with the version live, `POST /v1/user`, which creates the caller's record in UDP, and `GET /v1/topics` and `PUT /v1/topics`, which read and replace the caller's topics there. UDP keeps topics only for a caller it has a record of. `flex build` builds the function from it. |
 | `src/routes/` | The routes' handlers. |
 | `src/schemas.ts` | The routes' Zod schemas. |
 | `src/udp.ts` | The UDP gateway's client. |
