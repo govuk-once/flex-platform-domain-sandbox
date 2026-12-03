@@ -1,37 +1,43 @@
 # flex-platform-domain-sandbox
 
 The Flex platform team's sandbox, for testing how a domain is deployed and for developing the
-domain SDK. It is a domain as a domain team would write one: a Lambda function, and the
-pipeline that uploads and releases its code. The platform's `platform-dev` stage hosts it as the
-`example` domain.
+domain SDK. It is a domain as a domain team would write one: routes declared with the domain SDK,
+and the pipeline that uploads and releases its code. The platform's `platform-dev` stage hosts it
+as the `example` domain.
 
 ## Working here
 
 Use Node 24 (`.nvmrc`) and the pnpm version pinned in `package.json`.
+
+The domain SDK, `@govuk-once/flex-domain-sdk`, the gateway client,
+`@govuk-once/flex-gateway-client`, and the UDP gateway's client,
+`@govuk-once/flex-gateway-udp-client`, come from GitHub Packages. A gateway's client stays a
+release candidate, such as `0.2.0-rc.558`, until the gateway is in production. `.npmrc` names the
+registry for the scope. The token goes in your own `~/.npmrc`, since pnpm does not read one from
+the environment in the project's:
+
+```ini
+//npm.pkg.github.com/:_authToken=<a personal access token (classic) with read:packages>
+```
+
+CI writes the line with the workflow's `GITHUB_TOKEN`.
 
 ```bash
 pnpm install          # install dependencies
 pnpm lint             # eslint, with the platform's base rules
 pnpm typecheck        # tsc --noEmit
 pnpm test             # vitest run
-pnpm build            # bundle the function and write dist/bundle.zip
+pnpm build            # flex build: bundle the function and write dist/bundle.zip
 ```
-
-tsx runs the build and release scripts from their TypeScript, so nothing is compiled but the
-function's bundle.
 
 | Path | What it holds |
 |---|---|
-| `src/function/app.ts` | The function's routes, a Hono app: `GET /hello`, `GET /hello/<name>` and `GET /ping`, each answering with the version live. |
-| `src/function/handler.ts` | The function. Hono's Lambda adapter turns API Gateway's proxy event into a request for the app. |
-| `src/build/build.ts` | `buildFunction`, which bundles the function with esbuild into one `index.js`, with the version from `package.json` written in. |
-| `src/build/zip.ts` | Writes the zip, the same bytes for the same code. |
-| `src/build/bundle.ts` | `pnpm build`: writes `dist/bundle.zip`. |
-| `src/ci/version.ts` | Reads the bundle's version from `package.json`. |
-| `src/ci/upload.ts` | Uploads a bundle through the platform's pipeline API. |
-| `src/ci/release.ts` | Asks the platform to release an uploaded version. |
-| `src/ci/status.ts` | Asks the platform how a release went, and waits for it to be live. |
-| `src/ci/main.ts` | `pnpm run release`: uploads `dist/bundle.zip`, releases it and waits for it to be live, from a GitHub Actions job. |
+| `src/domain.ts` | The domain's routes, declared with the SDK: `GET /v1/hello` and `GET /v1/hello/<name>`, each answering with the version live, and `GET /v1/topics` and `PUT /v1/topics`, which read and replace the caller's topics in UDP. `flex build` builds the function from it. |
+| `src/routes/` | The routes' handlers. |
+| `src/schemas.ts` | The routes' Zod schemas. |
+| `src/udp.ts` | The UDP gateway's client. |
+| `src/utils/responses.ts` | The topics routes' answer, and what they answer for UDP's errors. |
+| `src/version.ts` | The version the handlers answer with, read from `package.json`. |
 
 ## The pipeline
 
@@ -39,7 +45,9 @@ function's bundle.
 every push to `main`. A push to `main` then uploads the bundle to the platform's `development`
 environment, releases it there and waits for it to be live.
 
-The release job holds no AWS credentials. It asks GitHub for a token that says which repository
+The release job does this with the platform's release action,
+`govuk-once/flex-platform/domains/release-action`, pinned to a commit. The job holds no AWS
+credentials. It asks GitHub for a token that says which repository
 and GitHub environment the job runs in, and sends it to the platform's pipeline API with the
 bundle's [version](#the-version), SHA-256 and size. The API answers with one request the job may
 make of S3, and the job sends the bundle there. Where the platform holds the bundle already, the
@@ -66,8 +74,9 @@ names and never changes it. So:
 
 - **A change to the bundle needs a new version.** Without one, the upload on `main` fails with
   `This version is already a different bundle`. Anything that changes the bundle's bytes counts,
-  an esbuild upgrade included. A change that leaves the bundle as it was, such as one to this
-  file, needs none.
+  an SDK upgrade included. The bundle holds all of `package.json`, for its version, so a change
+  there counts too, even to a dev dependency. A change that leaves the bundle as it was, such as
+  one to this file, needs none.
 - **Versions only go up.** Once a version is live, the platform refuses the release of an earlier
   one as `superseded`, so running an old run again fails once a later version is live.
 
@@ -78,7 +87,7 @@ The platform decides whether to take an upload or a release from three things, n
 - **The GitHub environment.** The job runs in the GitHub environment `development`, named for
   the platform's. Who may run a job there is set in this repository's settings, under
   Environments.
-- **The address.** The token is made out to the pipeline API's address, `FLEX_CI_API` in the
-  workflow, and is good nowhere else.
+- **The address.** The token is made out to the pipeline API's address, the action's `api` input,
+  and is good nowhere else.
 
-`pnpm run release` works only in such a job: GitHub issues the token nowhere else.
+The action works only in such a job: GitHub issues the token nowhere else.
