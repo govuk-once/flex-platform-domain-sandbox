@@ -167,14 +167,17 @@ importers:
   .:
     dependencies:
       '@govuk-once/flex-domain-sdk':
-        specifier: 0.1.0
-        version: 0.1.0(@govuk-once/flex-gateway-client@0.1.0(@aws-sdk/client-lambda@3.1178.0))(zod@4.6.7)
+        specifier: 0.2.1
+        version: 0.2.1(@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0))(zod@4.6.7)
       '@govuk-once/flex-gateway-client':
-        specifier: 0.1.0
-        version: 0.1.0(@aws-sdk/client-lambda@3.1178.0)
+        specifier: 0.2.1
+        version: 0.2.1(@aws-sdk/client-lambda@3.1178.0)
       '@govuk-once/flex-gateway-udp-client':
-        specifier: 0.2.0-rc.558
-        version: 0.2.0-rc.558(@govuk-once/flex-gateway-client@0.1.0(@aws-sdk/client-lambda@3.1178.0))
+        specifier: 0.2.2-rc.726
+        version: 0.2.2-rc.726(@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0))
+      '@govuk-once/flex-gateway-uns-client':
+        specifier: 0.1.0-rc.726
+        version: 0.1.0-rc.726(@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0))
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -480,22 +483,27 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@govuk-once/flex-domain-sdk@0.1.0':
-    resolution: {integrity: sha512-ux2JexdxQ42n2ZXeKFgNJpKWnMlweLF2/hTdlC2B35oGwPcTcFgJDNtvfms53kHKUjnoO5C6Q2iZ9BXtTvn/BA==, tarball: https://npm.pkg.github.com/download/@govuk-once/flex-domain-sdk/0.1.0/78547fad56c83260a38902db2f8f2c805672bb9a}
+  '@govuk-once/flex-domain-sdk@0.2.1':
+    resolution: {integrity: sha512-57P7Eqzy9qCwo/x/wkEesJ3z8igiUJ3CbqIsAU6RwpCqkQzXyRp0Taw/iIGfyVlGsX/naHeiIK3Pe2pWIaStOg==, tarball: https://npm.pkg.github.com/download/@govuk-once/flex-domain-sdk/0.2.1/ab7f89facc41b89ceb0011d06715a5b7fdf77729}
     hasBin: true
     peerDependencies:
       '@govuk-once/flex-gateway-client': '>=0.1.0 <1.0.0'
       zod: ^4.1.0
 
-  '@govuk-once/flex-gateway-client@0.1.0':
-    resolution: {integrity: sha512-Kydci2/LNSW9z6yQzRbP4AOKSh+UebVFenqXwwHYFIYdbYjVId4I3gjCe/8ZZkdQTIN6R3OjawpcK8sTZPvipw==, tarball: https://npm.pkg.github.com/download/@govuk-once/flex-gateway-client/0.1.0/62cfeea64b41d5286758b60d9c332b8f3c5b0d41}
+  '@govuk-once/flex-gateway-client@0.2.1':
+    resolution: {integrity: sha512-kDG3n8E/RMHC5JnBXzFFMHe6085H3n1LEgAQVilTHYHnYjvqNsnbYj891D35ZkeL6cAer4AnkmtSDVbAQLR68w==, tarball: https://npm.pkg.github.com/download/@govuk-once/flex-gateway-client/0.2.1/2e4964849db9356e8bc9e7dbd8ea3c1943c935a7}
     peerDependencies:
       '@aws-sdk/client-lambda': ^3.1150.0
 
-  '@govuk-once/flex-gateway-udp-client@0.2.0-rc.558':
-    resolution: {integrity: sha512-McOy/kwCXQkILJpxpEAbGr2XjQ8ppBDPNgVi4h1iwPjNGCko+RZQapaVpM+TrPoHVgQKTyFx7tHqffXBzis1cQ==, tarball: https://npm.pkg.github.com/download/@govuk-once/flex-gateway-udp-client/0.2.0-rc.558/05c21942d63467a435c354a9df5c421047ad51ff}
+  '@govuk-once/flex-gateway-udp-client@0.2.2-rc.726':
+    resolution: {integrity: sha512-nltsD4srJO3+PUv4BgwCSGO5xopYgXD9bP49nvXIJuSX+E3+UclDhEQGhpHV/agKdNNJ569K99Su/utheq53Aw==, tarball: https://npm.pkg.github.com/download/@govuk-once/flex-gateway-udp-client/0.2.2-rc.726/fa7076598bda431b56559f4f0790227b67977fe8}
     peerDependencies:
-      '@govuk-once/flex-gateway-client': '>=0.1.0 <1.0.0'
+      '@govuk-once/flex-gateway-client': '>=0.2.1 <1.0.0'
+
+  '@govuk-once/flex-gateway-uns-client@0.1.0-rc.726':
+    resolution: {integrity: sha512-uPS9Fx12DG7X4CDm1dYBYntveL4knj2YJZJde5WfQKzrxB871i8csUCSvQUNb1Yi3DVSY2SBFM16cQv/23FYvQ==, tarball: https://npm.pkg.github.com/download/@govuk-once/flex-gateway-uns-client/0.1.0-rc.726/cf36a6d3fe6a967648c3fb171dd407c312e41baa}
+    peerDependencies:
+      '@govuk-once/flex-gateway-client': '>=0.2.1 <1.0.0'
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -1639,20 +1647,24 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@govuk-once/flex-domain-sdk@0.1.0(@govuk-once/flex-gateway-client@0.1.0(@aws-sdk/client-lambda@3.1178.0))(zod@4.6.7)':
+  '@govuk-once/flex-domain-sdk@0.2.1(@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0))(zod@4.6.7)':
     dependencies:
-      '@govuk-once/flex-gateway-client': 0.1.0(@aws-sdk/client-lambda@3.1178.0)
+      '@govuk-once/flex-gateway-client': 0.2.1(@aws-sdk/client-lambda@3.1178.0)
       esbuild: 0.28.2
       pino: 10.4.0
       zod: 4.6.7
 
-  '@govuk-once/flex-gateway-client@0.1.0(@aws-sdk/client-lambda@3.1178.0)':
+  '@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0)':
     dependencies:
       '@aws-sdk/client-lambda': 3.1178.0
 
-  '@govuk-once/flex-gateway-udp-client@0.2.0-rc.558(@govuk-once/flex-gateway-client@0.1.0(@aws-sdk/client-lambda@3.1178.0))':
+  '@govuk-once/flex-gateway-udp-client@0.2.2-rc.726(@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0))':
     dependencies:
-      '@govuk-once/flex-gateway-client': 0.1.0(@aws-sdk/client-lambda@3.1178.0)
+      '@govuk-once/flex-gateway-client': 0.2.1(@aws-sdk/client-lambda@3.1178.0)
+
+  '@govuk-once/flex-gateway-uns-client@0.1.0-rc.726(@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0))':
+    dependencies:
+      '@govuk-once/flex-gateway-client': 0.2.1(@aws-sdk/client-lambda@3.1178.0)
 
   '@humanfs/core@0.19.2':
     dependencies:

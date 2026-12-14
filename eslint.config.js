@@ -38,4 +38,27 @@ export default defineConfig(
       "simple-import-sort/exports": "error",
     },
   },
+  // An `.api.test.ts` file also runs against the deployed domain, which a mock of the test's own
+  // never reaches: there the test would fail, or pass without testing what it says.
+  {
+    files: ["**/*.api.test.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        ...[
+          "mock",
+          "doMock",
+          "spyOn",
+          "stubEnv",
+          "stubGlobal",
+          "useFakeTimers",
+        ].map((property) => ({
+          object: "vi",
+          property,
+          message:
+            "An .api.test.ts file also runs against the deployed domain, which this never reaches.",
+        })),
+      ],
+    },
+  },
 );

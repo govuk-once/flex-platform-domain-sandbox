@@ -10,9 +10,10 @@ as the `example` domain.
 Use Node 24 (`.nvmrc`) and the pnpm version pinned in `package.json`.
 
 The domain SDK, `@govuk-once/flex-domain-sdk`, the gateway client,
-`@govuk-once/flex-gateway-client`, and the UDP gateway's client,
-`@govuk-once/flex-gateway-udp-client`, come from GitHub Packages. A gateway's client stays a
-release candidate, such as `0.2.0-rc.558`, until the gateway is in production. `.npmrc` names the
+`@govuk-once/flex-gateway-client`, and the UDP and UNS gateways' clients,
+`@govuk-once/flex-gateway-udp-client` and `@govuk-once/flex-gateway-uns-client`, come from GitHub
+Packages. A gateway's client stays a release candidate, such as `0.2.2-rc.726`, until the gateway
+is in production. `.npmrc` names the
 registry for the scope. The token goes in your own `~/.npmrc`, since pnpm does not read one from
 the environment in the project's:
 
@@ -26,24 +27,41 @@ CI writes the line with the workflow's `GITHUB_TOKEN`.
 pnpm install          # install dependencies
 pnpm lint             # eslint, with the platform's base rules
 pnpm typecheck        # tsc --noEmit
-pnpm test             # vitest run
+pnpm test             # vitest run: every test, in process
 pnpm build            # flex build: bundle the function and write dist/bundle.zip
 ```
 
 | Path | What it holds |
 |---|---|
-| `src/domain.ts` | The domain's routes, declared with the SDK: `GET /v1/hello` and `GET /v1/hello/<name>`, each answering with the version live, `POST /v1/user`, which creates the caller's record in UDP, and `GET /v1/topics` and `PUT /v1/topics`, which read and replace the caller's topics there. UDP keeps topics only for a caller it has a record of. `flex build` builds the function from it. |
+| `src/domain.ts` | The domain's gateways, UDP and UNS, and its routes, declared with the SDK: `GET /v1/hello` and `GET /v1/hello/<name>`, each answering with the version live, `POST /v1/user`, which creates the caller's record in UDP, `GET /v1/topics` and `PUT /v1/topics`, which read and replace the caller's topics there, and `GET /v1/notifications`, which reads the caller's notifications from UNS, and `GET /v1/notification-preferences`, which reads the caller's notification preferences and push ID from UDP. UDP keeps topics only for a caller it has a record of. `flex build` builds the function from it. |
 | `src/routes/` | The routes' handlers. |
 | `src/schemas.ts` | The routes' Zod schemas. |
-| `src/udp.ts` | The UDP gateway's client. |
-| `src/utils/responses.ts` | The topics routes' answer, and what they answer for UDP's errors. |
+| `src/utils/responses.ts` | What the routes answer for a gateway's errors. |
+| `test/` | The `.api.test.ts` files, which call the routes through the SDK's test client, with each gateway answered by its mock from the gateway's fixtures. |
 | `src/version.ts` | The version the handlers answer with, read from `package.json`. |
+
+## Tests
+
+The `.api.test.ts` files in `test/` create a test client with
+`@govuk-once/flex-domain-sdk/testing`, and give each gateway the domain declares its mock, from the
+client package's `./mock`. The mocks answer from the platform's fixtures for each gateway, and keep
+nothing, so a write answers with its fixture and a later read with its own. `pnpm test` runs them in
+process, with the other tests. Lint refuses `vi.mock` and the like in them, since they run against
+the deployed domain too.
+
+`test/preferences.api.test.ts` sends as a second caller too. UDP's fixture for notification
+preferences answers with the push ID of whoever asks, so it is the one answer that differs between
+callers.
+
+A test that needs anything else, such as an error no fixture answers with, is a unit test, in a
+file with any other name.
 
 ## The pipeline
 
 `.github/workflows/ci.yml` runs the checks and builds the bundle for every pull request and
 every push to `main`. A push to `main` then uploads the bundle to the platform's `development`
-environment, releases it there and waits for it to be live.
+environment, releases it there, waits for it to be live, and runs the `.api.test.ts` files against
+it.
 
 The release job does this with the platform's release action,
 `govuk-once/flex-platform/domains/release-action`, pinned to a commit. The job holds no AWS
@@ -91,3 +109,13 @@ The platform decides whether to take an upload or a release from three things, n
   and is good nowhere else.
 
 The action works only in such a job: GitHub issues the token nowhere else.
+
+### Testing the release
+
+Once the release is live, the platform's test action,
+`govuk-once/flex-platform/domains/test-action`, pinned to the same commit as the release action,
+runs `pnpm exec vitest run .api.test` with `FLEX_TEST_PIPELINE_API` set. The test client then asks
+the pipeline API, as the job, for a new test user for each of its callers, and sends each request
+through the environment's Frontdoor as one of them. Each request names the gateways' mocks, so
+the deployed mocks answer from the same fixtures as in process. A test user's pairwise ID is new
+each run, so no run sees another's state.

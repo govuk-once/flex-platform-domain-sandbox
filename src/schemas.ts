@@ -24,3 +24,26 @@ export const TopicsSchema = z.object({
 export const TopicsBodySchema = z.strictObject({
   topics: z.array(TopicSchema),
 });
+
+// A notification as the app shows it: UNS's message title and body where it has them, and the
+// notification's own otherwise.
+const NotificationSchema = z.object({
+  id: z.string(),
+  status: z.string(),
+  title: z.string(),
+  body: z.string(),
+  sender: z.string(),
+  dispatchedAt: z.string(),
+});
+
+export const NotificationsSchema = z.object({
+  notifications: z.array(NotificationSchema),
+  version: z.string(),
+});
+
+// UDP holds a push ID only once the caller has given one, so it may be null.
+export const NotificationPreferencesSchema = z.object({
+  consentStatus: z.string(),
+  pushId: z.string().nullable(),
+  version: z.string(),
+});
