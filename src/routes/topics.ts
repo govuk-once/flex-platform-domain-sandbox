@@ -1,39 +1,36 @@
 import type { Handler } from "@govuk-once/flex-domain-sdk";
 
-import { udp } from "../udp.ts";
-import { answer, failure } from "../utils/responses.ts";
+import { failure } from "../utils/responses.ts";
+import { VERSION } from "../version.ts";
 
-// The caller token's `service` claim. The Frontdoor serves only the app, and the gateway refuses a
-// call for any other service's user.
-const REQUESTING_SERVICE = "app";
+type Topic = { readonly id: string; readonly title: string };
 
-export const getTopics: Handler<"GET /v1/topics"> = async ({ caller, log }) => {
-  const response = await udp.getTopics({
-    requestingService: REQUESTING_SERVICE,
-    requestingServiceUserId: caller.pairwiseId,
-  });
+// The caller's topics as UDP holds them, with the version live.
+const answer = (selectedTopics: readonly Topic[]) => ({
+  status: 200 as const,
+  body: { topics: [...selectedTopics], version: VERSION },
+});
 
-  if (!response.ok) return failure("getTopics", response, log);
+// The gateway sets whose topics a call is for from the caller token, so a call names no one.
+export const getTopics: Handler<"GET /v1/topics"> = async ({
+  gateways,
+  log,
+}) => {
+  const response = await gateways.udp.getTopics();
+
+  if (!response.ok) return failure("udp", "getTopics", response, log);
   return answer(response.data.data.topics.selectedTopics);
 };
 
 export const updateTopics: Handler<"PUT /v1/topics"> = async ({
   body,
-  caller,
+  gateways,
   log,
 }) => {
-  const response = await udp.updateTopics({
-    requestingService: REQUESTING_SERVICE,
-    requestingServiceUserId: caller.pairwiseId,
-    payload: {
-      data: {
-        topics: {
-          selectedTopics: body.topics,
-        },
-      },
-    },
+  const response = await gateways.udp.updateTopics({
+    payload: { data: { topics: { selectedTopics: body.topics } } },
   });
 
-  if (!response.ok) return failure("updateTopics", response, log);
+  if (!response.ok) return failure("udp", "updateTopics", response, log);
   return answer(response.data.data.topics.selectedTopics);
 };

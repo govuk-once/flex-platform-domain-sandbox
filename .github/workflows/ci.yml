@@ -66,9 +66,9 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # The job waits for the release to be live, which takes seconds, or minutes the first time.
-    # The action stops waiting after 17 minutes and says how the release was, so this is never
-    # what ends it.
-    timeout-minutes: 20
+    # The action stops waiting after 17 minutes and says how the release was, and the tests after
+    # it take seconds, so this is never what ends it.
+    timeout-minutes: 25
     # The platform takes an upload or a release only from a job in the GitHub environment named
     # for its own. GitHub puts the name in the job's token once this environment's protection
     # rules pass.
@@ -77,7 +77,8 @@ jobs:
       contents: read
       # To install the platform's packages from GitHub Packages.
       packages: read
-      # To ask GitHub for the token the pipeline API verifies. The job holds no AWS credentials.
+      # To ask GitHub for the token the pipeline API verifies, for the release and for test users.
+      # The job holds no AWS credentials.
       id-token: write
     steps:
       - name: Checkout repo
@@ -111,7 +112,17 @@ jobs:
       # this repository releases to, and the audience the job's token is made out to. `domain` is
       # the domain the stage's config registers this repository for.
       - name: Upload the bundle, release it and wait for it to be live
-        uses: govuk-once/flex-platform/domains/release-action@dcc1421d4d033c679f10f0a9cf20b378bf6f0d31
+        uses: govuk-once/flex-platform/domains/release-action@3d8b03773ebfbd0c049eb079dcacf18fbe5240eb
         with:
           domain: example
+          api: https://development.flex-shared.once.service.gov.uk/ci
+
+      # The platform's test action, pinned to the same commit. It runs the `.api.test.ts` files
+      # against the domain just released, through the Frontdoor, each test client's callers new
+      # test users the harness asks the pipeline API for, as this job. Each gateway is answered by
+      # its deployed mock, from the same fixtures as in process.
+      - name: Test the released domain
+        uses: govuk-once/flex-platform/domains/test-action@3d8b03773ebfbd0c049eb079dcacf18fbe5240eb
+        with:
+          command: pnpm exec vitest run .api.test
           api: https://development.flex-shared.once.service.gov.uk/ci
