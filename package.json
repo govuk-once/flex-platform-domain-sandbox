@@ -1,6 +1,6 @@
 {
   "name": "flex-platform-domain-sandbox",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -11,7 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@govuk-once/flex-domain-sdk": "0.2.1",
+    "@govuk-once/flex-domain-sdk": "0.2.2",
     "@govuk-once/flex-gateway-client": "0.2.1",
     "@govuk-once/flex-gateway-udp-client": "0.2.2-rc.726",
     "@govuk-once/flex-gateway-uns-client": "0.1.0-rc.726",

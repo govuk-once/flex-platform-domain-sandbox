@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@govuk-once/flex-domain-sdk':
-        specifier: 0.2.1
-        version: 0.2.1(@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0))(zod@4.6.7)
+        specifier: 0.2.2
+        version: 0.2.2(@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0))(zod@4.6.7)
       '@govuk-once/flex-gateway-client':
         specifier: 0.2.1
         version: 0.2.1(@aws-sdk/client-lambda@3.1178.0)
@@ -483,8 +483,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@govuk-once/flex-domain-sdk@0.2.1':
-    resolution: {integrity: sha512-57P7Eqzy9qCwo/x/wkEesJ3z8igiUJ3CbqIsAU6RwpCqkQzXyRp0Taw/iIGfyVlGsX/naHeiIK3Pe2pWIaStOg==, tarball: https://npm.pkg.github.com/download/@govuk-once/flex-domain-sdk/0.2.1/ab7f89facc41b89ceb0011d06715a5b7fdf77729}
+  '@govuk-once/flex-domain-sdk@0.2.2':
+    resolution: {integrity: sha512-3yGvxvUgUKh4I01AC20d4LrbDwKXxiQAr+ukQXnfinln3bfZ0M6jMbPrvgvMBOo/uoXiDjXIx1UomqBB3wJH8A==, tarball: https://npm.pkg.github.com/download/@govuk-once/flex-domain-sdk/0.2.2/e8f29540478257f5f68f1efa52e7c3d4431562d5}
     hasBin: true
     peerDependencies:
       '@govuk-once/flex-gateway-client': '>=0.1.0 <1.0.0'
@@ -1647,7 +1647,7 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@govuk-once/flex-domain-sdk@0.2.1(@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0))(zod@4.6.7)':
+  '@govuk-once/flex-domain-sdk@0.2.2(@govuk-once/flex-gateway-client@0.2.1(@aws-sdk/client-lambda@3.1178.0))(zod@4.6.7)':
     dependencies:
       '@govuk-once/flex-gateway-client': 0.2.1(@aws-sdk/client-lambda@3.1178.0)
       esbuild: 0.28.2
