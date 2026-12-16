@@ -22,6 +22,11 @@ jobs:
       contents: read
       # To install the platform's packages from GitHub Packages.
       packages: read
+      # To ask GitHub for the token the pipeline API verifies, for the plan. A job in no GitHub
+      # environment may ask for a plan and nothing else.
+      id-token: write
+    outputs:
+      plan: ${{ steps.plan.outputs.outcome }}
     steps:
       - name: Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,11 +64,36 @@ jobs:
       - name: Build the bundle
         run: pnpm run build
 
+      # The platform's plan action, pinned to the release action's commit. It asks what releasing
+      # this bundle as its version would do in development, releases nothing, and writes the
+      # answer to the job's summary.
+      - name: Ask what a release would do
+        id: plan
+        uses: govuk-once/flex-platform/domains/release-action/plan@c72d2cabc9d296c897946d5eef9bfd89000fe0a9
+        with:
+          domain: example
+          environment: development
+          api: https://development.flex-shared.once.service.gov.uk/ci
+
+      # A change to the bundle under a version already released, or a version behind the one live,
+      # would never be released. Failing here says so on the pull request, rather than on main.
+      - name: Refuse a version the platform would not release
+        if: steps.plan.outputs.outcome == 'held' || steps.plan.outputs.outcome == 'superseded'
+        env:
+          OUTCOME: ${{ steps.plan.outputs.outcome }}
+        run: |
+          echo "::error::The platform would not release this version (${OUTCOME}). Raise the version in package.json"
+          exit 1
+
   release:
     name: Release to development
     needs: checks
-    # Never for a pull request: only what is on main is released.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Never for a pull request: only what is on main is released. And only when the plan says the
+    # platform would release it, so a change that leaves the bundle as it is, already live,
+    # releases and tests nothing.
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      needs.checks.outputs.plan == 'release'
     runs-on: ubuntu-latest
     # The job waits for the release to be live, which takes seconds, or minutes the first time.
     # The action stops waiting after 17 minutes and says how the release was, and the tests after
@@ -112,7 +142,7 @@ jobs:
       # this repository releases to, and the audience the job's token is made out to. `domain` is
       # the domain the stage's config registers this repository for.
       - name: Upload the bundle, release it and wait for it to be live
-        uses: govuk-once/flex-platform/domains/release-action@3d8b03773ebfbd0c049eb079dcacf18fbe5240eb
+        uses: govuk-once/flex-platform/domains/release-action@c72d2cabc9d296c897946d5eef9bfd89000fe0a9
         with:
           domain: example
           api: https://development.flex-shared.once.service.gov.uk/ci
@@ -122,7 +152,7 @@ jobs:
       # test users the harness asks the pipeline API for, as this job. Each gateway is answered by
       # its deployed mock, from the same fixtures as in process.
       - name: Test the released domain
-        uses: govuk-once/flex-platform/domains/test-action@3d8b03773ebfbd0c049eb079dcacf18fbe5240eb
+        uses: govuk-once/flex-platform/domains/test-action@c72d2cabc9d296c897946d5eef9bfd89000fe0a9
         with:
           command: pnpm exec vitest run .api.test
           api: https://development.flex-shared.once.service.gov.uk/ci

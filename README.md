@@ -7,14 +7,12 @@ as the `example` domain.
 
 ## Working here
 
-Use Node 24 (`.nvmrc`) and the pnpm version pinned in `package.json`.
+Use Node 26 (`.nvmrc`) and the pnpm version pinned in `package.json`.
 
 The domain SDK, `@govuk-once/flex-domain-sdk`, the gateway client,
 `@govuk-once/flex-gateway-client`, and the UDP and UNS gateways' clients,
 `@govuk-once/flex-gateway-udp-client` and `@govuk-once/flex-gateway-uns-client`, come from GitHub
-Packages. A gateway's client stays a release candidate, such as `0.2.2-rc.726`, until the gateway
-is in production. `.npmrc` names the
-registry for the scope. The token goes in your own `~/.npmrc`, since pnpm does not read one from
+Packages. `.npmrc` names the registry for the scope. The token goes in your own `~/.npmrc`, since pnpm does not read one from
 the environment in the project's:
 
 ```ini
@@ -58,10 +56,29 @@ file with any other name.
 
 ## The pipeline
 
-`.github/workflows/ci.yml` runs the checks and builds the bundle for every pull request and
-every push to `main`. A push to `main` then uploads the bundle to the platform's `development`
-environment, releases it there, waits for it to be live, and runs the `.api.test.ts` files against
-it.
+`.github/workflows/ci.yml` runs the checks, builds the bundle and asks the platform what releasing
+it would do, for every pull request and every push to `main`. Where the platform would release it,
+a push to `main` then uploads the bundle to the platform's `development` environment, releases it
+there, waits for it to be live, and runs the `.api.test.ts` files against it.
+
+### The plan
+
+The checks job asks with the platform's plan action,
+`govuk-once/flex-platform/domains/release-action/plan`, pinned to the release action's commit. It
+sends the bundle's version and SHA-256, releases nothing, and writes the answer to the job's
+summary, such as `example 1.4.2 would be released to development, over 1.4.1`. The job runs in no
+GitHub environment, which a plan needs none of, so a pull request runs it too.
+
+| The plan | What the pipeline does |
+|---|---|
+| `release` | On `main`, releases the version and tests it |
+| `live` | Nothing more: the version is live with this bundle already, such as after a change to this file |
+| `held` | Fails the checks: the version is released already with other code. Raise the version |
+| `superseded` | Fails the checks: a later version is live. Raise the version past it |
+
+So a pull request that changes the bundle without raising the version fails before it is merged,
+not on `main`. The plan is what the platform's records say when asked, and the release still
+decides for itself.
 
 The release job does this with the platform's release action,
 `govuk-once/flex-platform/domains/release-action`, pinned to a commit. The job holds no AWS
@@ -80,9 +97,9 @@ the platform refused the release, failed at it or gave it up, with the step and 
 code for why. A release takes seconds, or minutes the first time, so the job stops waiting after
 17 minutes and fails, saying how the release was. The release may still finish after that.
 
-Running the pipeline again for the same version and code fails nothing. The upload finds the
-bundle there, and the release finds the version live and changes nothing, so the job says there
-was nothing to do.
+Running the pipeline again for the same version and code fails nothing. The plan finds the version
+live, so the release job doesn't run. A version whose last release failed is planned as `release`
+again, so running the pipeline again retries it.
 
 ### The version
 
@@ -90,8 +107,8 @@ The bundle is uploaded as the `version` in `package.json`: `MAJOR.MINOR.PATCH` a
 with no `v`, no pre-release and no build metadata. The platform records which bundle a version
 names and never changes it. So:
 
-- **A change to the bundle needs a new version.** Without one, the upload on `main` fails with
-  `This version is already a different bundle`. Anything that changes the bundle's bytes counts,
+- **A change to the bundle needs a new version.** Without one, the plan answers `held` and the
+  checks fail, on the pull request. Anything that changes the bundle's bytes counts,
   an SDK upgrade included. The bundle holds all of `package.json`, for its version, so a change
   there counts too, even to a dev dependency. A change that leaves the bundle as it was, such as
   one to this file, needs none.
