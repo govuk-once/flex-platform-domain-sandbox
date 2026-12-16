@@ -93,9 +93,10 @@ jobs:
   plan-comment:
     name: Comment the plan
     needs: checks
-    # After a plan, even one that failed the checks, which is when the comment matters most.
+    # After a plan, even one that failed the checks, which is when the comment matters most. Not
+    # after a run a later push cancelled, which would put its older plan over the newer one.
     if: >-
-      always() && github.event_name == 'pull_request' && needs.checks.outputs.plan != ''
+      !cancelled() && github.event_name == 'pull_request' && needs.checks.outputs.plan != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
