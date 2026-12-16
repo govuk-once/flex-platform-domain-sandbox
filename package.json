@@ -1,6 +1,6 @@
 {
   "name": "flex-platform-domain-sandbox",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -13,21 +13,21 @@
   "dependencies": {
     "@govuk-once/flex-domain-sdk": "0.2.2",
     "@govuk-once/flex-gateway-client": "0.2.1",
-    "@govuk-once/flex-gateway-udp-client": "0.2.2-rc.726",
-    "@govuk-once/flex-gateway-uns-client": "0.1.0-rc.726",
+    "@govuk-once/flex-gateway-udp-client": "0.2.2",
+    "@govuk-once/flex-gateway-uns-client": "0.1.0",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@types/node": "24.19.2",
-    "eslint": "10.14.0",
-    "eslint-config-prettier": "10.1.8",
+    "@types/node": "26.6.11",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.2.0",
     "eslint-plugin-prettier": "5.5.7",
     "eslint-plugin-simple-import-sort": "14.0.0",
-    "prettier": "3.9.10",
+    "prettier": "3.10.2",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.2",
-    "vitest": "5.1.0"
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@12.4.2+sha512.08adc6613180275c7c9edada39dcf08c9c61ad4e7eaf330a4f3461f102b0f907423454d117f98e72d47fef0616070644d7bffc973a6a57f5090a6d7c368b07c9"
 }

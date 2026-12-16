@@ -22,6 +22,14 @@ jobs:
       contents: read
       # To install the platform's packages from GitHub Packages.
       packages: read
+      # To ask GitHub for the token the pipeline API verifies, for the plan. A job in no GitHub
+      # environment may ask for a plan and nothing else.
+      id-token: write
+    outputs:
+      plan: ${{ steps.plan.outputs.outcome }}
+      version: ${{ steps.plan.outputs.version }}
+      sha256: ${{ steps.plan.outputs.sha256 }}
+      live-version: ${{ steps.plan.outputs.live-version }}
     steps:
       - name: Checkout repo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -59,11 +67,99 @@ jobs:
       - name: Build the bundle
         run: pnpm run build
 
+      # The platform's plan action, pinned to the release action's commit. It asks what releasing
+      # this bundle as its version would do in development, releases nothing, and writes the
+      # answer to the job's summary.
+      - name: Ask what a release would do
+        id: plan
+        uses: govuk-once/flex-platform/domains/release-action/plan@c72d2cabc9d296c897946d5eef9bfd89000fe0a9
+        with:
+          domain: example
+          environment: development
+          api: https://development.flex-shared.once.service.gov.uk/ci
+
+      # A change to the bundle under a version already released, or a version behind the one live,
+      # would never be released. Failing here says so on the pull request, rather than on main.
+      - name: Refuse a version the platform would not release
+        if: steps.plan.outputs.outcome == 'held' || steps.plan.outputs.outcome == 'superseded'
+        env:
+          OUTCOME: ${{ steps.plan.outputs.outcome }}
+        run: |
+          echo "::error::The platform would not release this version (${OUTCOME}). Raise the version in package.json"
+          exit 1
+
+  # A job of its own, so the token that may write to the pull request is never in a job that runs
+  # the pull request's code. It checks nothing out and installs nothing.
+  plan-comment:
+    name: Comment the plan
+    needs: checks
+    # After a plan, even one that failed the checks, which is when the comment matters most. Not
+    # after a run a later push cancelled, which would put its older plan over the newer one.
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' && needs.checks.outputs.plan != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # To create or update the plan's comment.
+      pull-requests: write
+    steps:
+      # One comment, found by the marker on its first line and updated on each run, so the pull
+      # request shows the plan for its latest commit only. Every value reaches the script through
+      # the environment, never written into it.
+      - name: Create or update the plan's comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          OUTCOME: ${{ needs.checks.outputs.plan }}
+          VERSION: ${{ needs.checks.outputs.version }}
+          BUNDLE_SHA256: ${{ needs.checks.outputs.sha256 }}
+          LIVE_VERSION: ${{ needs.checks.outputs.live-version }}
+        run: |
+          marker='<!-- flex-release-plan -->'
+          live="${LIVE_VERSION:-none}"
+
+          case "$OUTCOME" in
+            release) result="✅ Merging this releases \`example\` $VERSION to development${LIVE_VERSION:+, over $LIVE_VERSION}." ;;
+            live) result="➖ \`example\` $VERSION is already live in development with this bundle. Merging this releases nothing." ;;
+            held) result="❌ \`example\` $VERSION is already released with other code. Raise the version in \`package.json\`." ;;
+            superseded) result="❌ ${LIVE_VERSION:-A later version} is live in development, ahead of $VERSION. Raise the version past it." ;;
+            *) echo "::error::The plan's outcome is not one this step knows"; exit 1 ;;
+          esac
+
+          body="$marker
+          ### Release plan
+
+          $result
+
+          | | |
+          |---|---|
+          | Plan | \`$OUTCOME\` |
+          | Version | \`$VERSION\` |
+          | Live in development | \`$live\` |
+          | Bundle SHA-256 | \`$BUNDLE_SHA256\` |
+          | Commit | $SHA |"
+
+          comment="$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq "[.[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\")))][0].id // empty" \
+            | head -n 1)"
+
+          if [ -n "$comment" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$comment" -f body="$body" > /dev/null
+          else
+            gh api --method POST "repos/$REPO/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
+
   release:
     name: Release to development
     needs: checks
-    # Never for a pull request: only what is on main is released.
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # Never for a pull request: only what is on main is released. And only when the plan says the
+    # platform would release it, so a change that leaves the bundle as it is, already live,
+    # releases and tests nothing.
+    if: >-
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' &&
+      needs.checks.outputs.plan == 'release'
     runs-on: ubuntu-latest
     # The job waits for the release to be live, which takes seconds, or minutes the first time.
     # The action stops waiting after 17 minutes and says how the release was, and the tests after
@@ -112,7 +208,7 @@ jobs:
       # this repository releases to, and the audience the job's token is made out to. `domain` is
       # the domain the stage's config registers this repository for.
       - name: Upload the bundle, release it and wait for it to be live
-        uses: govuk-once/flex-platform/domains/release-action@3d8b03773ebfbd0c049eb079dcacf18fbe5240eb
+        uses: govuk-once/flex-platform/domains/release-action@c72d2cabc9d296c897946d5eef9bfd89000fe0a9
         with:
           domain: example
           api: https://development.flex-shared.once.service.gov.uk/ci
@@ -122,7 +218,7 @@ jobs:
       # test users the harness asks the pipeline API for, as this job. Each gateway is answered by
       # its deployed mock, from the same fixtures as in process.
       - name: Test the released domain
-        uses: govuk-once/flex-platform/domains/test-action@3d8b03773ebfbd0c049eb079dcacf18fbe5240eb
+        uses: govuk-once/flex-platform/domains/test-action@c72d2cabc9d296c897946d5eef9bfd89000fe0a9
         with:
           command: pnpm exec vitest run .api.test
           api: https://development.flex-shared.once.service.gov.uk/ci
