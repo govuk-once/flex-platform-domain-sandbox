@@ -69,6 +69,10 @@ sends the bundle's version and SHA-256, releases nothing, and writes the answer 
 summary, such as `example 1.4.2 would be released to development, over 1.4.1`. The job runs in no
 GitHub environment, which a plan needs none of, so a pull request runs it too.
 
+On a pull request, a job of its own comments the plan, and updates the same comment on each push.
+It runs after a plan even when the checks fail, and holds the only token that may write to the pull
+request, in a job that runs none of its code.
+
 | The plan | What the pipeline does |
 |---|---|
 | `release` | On `main`, releases the version and tests it |
